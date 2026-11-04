@@ -21,6 +21,19 @@
   box-sizing: border-box;
 }
 
+fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+button:disabled { opacity: 0.5; cursor: not-allowed; }
+.auth-shell { max-width: 520px; padding-top: 10vh; }
+.auth-form { display: grid; gap: 16px; margin-top: 24px; }
+.message { padding: 14px 18px; margin-bottom: 18px; border: 1px solid var(--line); border-radius: 10px; background: var(--brand-soft); overflow-wrap: anywhere; }
+.error-message { background: var(--danger-soft); color: #991b1b; }
+.workspace.read-only { grid-template-columns: minmax(0, 1fr); }
+.list-panel { min-width: 0; }
+.grade-table { overflow-x: auto; }
+@media (min-width: 721px) {
+  .grade-head, .grade-row { min-width: 650px; }
+}
+
 body {
   margin: 0;
   background:

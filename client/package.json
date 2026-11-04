@@ -7,14 +7,19 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "node --test"
+    "test": "npm run test:utils && npm run test:ui",
+    "test:utils": "node --test test/grades.test.js",
+    "test:ui": "vitest run"
   },
   "dependencies": {
-    "react": "^19.2.0",
-    "react-dom": "^19.2.0"
+    "react": "^18.3.0",
+    "react-dom": "^18.3.0"
   },
   "devDependencies": {
+    "@testing-library/react": "^16.3.3",
     "@vitejs/plugin-react": "^5.2.0",
-    "vite": "^7.3.7"
+    "jsdom": "^29.1.1",
+    "vite": "^7.3.7",
+    "vitest": "^5.1.0"
   }
 }
