@@ -17,7 +17,7 @@ function TrashIcon() {
   );
 }
 
-export default function GradeList({ grades, editingId, onEdit, onDelete }) {
+export default function GradeList({ grades, editingId, onEdit, onDelete, canWrite = true, disabled = false }) {
   if (!grades.length) {
     return (
       <div className="empty-state">
@@ -62,9 +62,11 @@ export default function GradeList({ grades, editingId, onEdit, onDelete }) {
             </div>
             <div className="cell cell-semester" role="cell">{grade.semester} сем.</div>
             <div className="cell cell-actions" role="cell">
+              {canWrite && <>
               <button
                 type="button"
                 className="icon-button"
+                disabled={disabled}
                 onClick={() => onEdit(grade)}
                 aria-label={`Редактировать оценку: ${grade.subject}, ${grade.student}`}
                 title="Редактировать"
@@ -74,12 +76,14 @@ export default function GradeList({ grades, editingId, onEdit, onDelete }) {
               <button
                 type="button"
                 className="icon-button danger"
+                disabled={disabled}
                 onClick={() => onDelete(grade)}
                 aria-label={`Удалить оценку: ${grade.subject}, ${grade.student}`}
                 title="Удалить"
               >
                 <TrashIcon />
               </button>
+              </>}
             </div>
           </div>
         ))}

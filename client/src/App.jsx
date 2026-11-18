@@ -3,20 +3,22 @@ import GradeFilters from './components/GradeFilters.jsx';
 import GradeForm from './components/GradeForm.jsx';
 import GradeList, { GradeListSkeleton } from './components/GradeList.jsx';
 import Stats from './components/Stats.jsx';
-import { seedGrades } from './data/seedGrades.js';
-import { usePersistentGrades } from './hooks/usePersistentGrades.js';
+import Auth from './components/Auth.jsx';
+import { useServerGrades } from './hooks/useServerGrades.js';
 import {
   calculateStats,
-  createId,
   filterAndSortGrades,
   pluralizeGrades,
 } from './utils/grades.js';
 
 export default function App() {
-  const { grades, setGrades, saveState, savedAt } = usePersistentGrades(seedGrades);
+  return <Auth>{(session) => <Diary key={session.token} {...session} />}</Auth>;
+}
+
+function Diary({ token, user, logout }) {
+  const { grades, loading: isLoading, loaded, error, notice, pending, mutate, retry } = useServerGrades(token, logout);
   const [editingId, setEditingId] = useState(null);
   const [filters, setFilters] = useState({ query: '', semester: 'all', sort: 'date-desc' });
-  const [isLoading, setIsLoading] = useState(true);
   const formRef = useRef(null);
 
   const stats = useMemo(() => calculateStats(grades), [grades]);
@@ -26,27 +28,15 @@ export default function App() {
   );
   const editingGrade = grades.find((grade) => grade.id === editingId) ?? null;
 
-  // Дополнительный эффект: имитация загрузки данных с сервера.
-  useEffect(() => {
-    const timer = setTimeout(() => setIsLoading(false), 900);
-    return () => clearTimeout(timer);
-  }, []);
-
   // Дополнительный эффект: заголовок страницы зависит от количества записей.
   useEffect(() => {
     document.title = `Дневник · ${grades.length} ${pluralizeGrades(grades.length)}`;
   }, [grades.length]);
 
-  function handleSubmit(values) {
-    if (editingId) {
-      setGrades((previous) => previous.map((grade) => (
-        grade.id === editingId ? { ...grade, ...values } : grade
-      )));
-    } else {
-      setGrades((previous) => [{ id: createId(), ...values }, ...previous]);
-    }
-
-    setEditingId(null);
+  async function handleSubmit(values) {
+    const success = await mutate(editingId ? 'update' : 'add', values, editingId);
+    if (success) setEditingId(null);
+    return success;
   }
 
   function handleEdit(grade) {
@@ -57,27 +47,22 @@ export default function App() {
     });
   }
 
-  function handleDelete(grade) {
+  async function handleDelete(grade) {
     const confirmed = window.confirm(
       `Удалить оценку «${grade.subject}» у ученика ${grade.student}?`,
     );
     if (!confirmed) return;
 
-    setGrades((previous) => previous.filter((item) => item.id !== grade.id));
-    if (editingId === grade.id) setEditingId(null);
+    const success = await mutate('delete', null, grade.id);
+    if (success && editingId === grade.id) setEditingId(null);
   }
 
   function resetFilters() {
     setFilters({ query: '', semester: 'all', sort: 'date-desc' });
   }
 
-  const saveLabel = saveState === 'saving'
-    ? 'Сохранение…'
-    : saveState === 'error'
-      ? 'Не удалось сохранить'
-      : savedAt
-        ? `Сохранено в ${savedAt.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}`
-        : 'Сохранено';
+  const canWrite = user.role === 'admin';
+  const disabled = pending || isLoading || !loaded;
 
   return (
     <div className="app-shell">
@@ -89,10 +74,11 @@ export default function App() {
             <h1>Электронный дневник</h1>
           </div>
         </div>
-        <div className={`save-status is-${saveState}`} role="status" aria-live="polite">
+        <div className={`save-status is-${pending ? 'saving' : 'saved'}`} role="status" aria-live="polite">
           <span className="save-dot" aria-hidden="true" />
-          {saveLabel}
+          {pending ? 'Сохранение на сервере…' : `${user.email} · ${user.role}`}
         </div>
+        <button className="button button-ghost" onClick={logout}>Выйти</button>
       </header>
 
       <main>
@@ -102,25 +88,28 @@ export default function App() {
             <h2 id="intro-title">Оценки под контролем</h2>
             <p className="lede">
               Добавляйте записи, редактируйте их и находите нужное по ученику,
-              предмету или семестру. Изменения автоматически сохраняются в браузере.
+              предмету или семестру. Данные хранятся в MongoDB на сервере.
             </p>
             <p className="hint">
               <span className="hint-key">Enter</span>
-              в любом поле сохраняет новую оценку
+              в текстовом поле отправляет форму. {canWrite ? 'Доступ администратора.' : 'Доступ только для чтения.'}
             </p>
           </div>
           <Stats stats={stats} />
         </section>
 
-        <div className="workspace">
-          <section className="panel form-panel" ref={formRef} aria-labelledby="form-title">
+        {error && <div className="message error-message" role="alert">{error} <button className="button button-ghost" disabled={pending || isLoading} onClick={retry}>Повторить загрузку</button></div>}
+        {notice && <p className="message" role="status">{notice}</p>}
+        <div className={`workspace${canWrite ? '' : ' read-only'}`}>
+          {canWrite && <section className="panel form-panel" ref={formRef} aria-labelledby="form-title">
             <GradeForm
               key={editingId ?? 'new'}
               grade={editingGrade}
               onSubmit={handleSubmit}
               onCancel={() => setEditingId(null)}
+              disabled={disabled}
             />
-          </section>
+          </section>}
 
           <section className="panel list-panel" aria-labelledby="list-title">
             <div className="panel-heading">
@@ -131,6 +120,7 @@ export default function App() {
               <span className="count-pill">
                 {visibleGrades.length} из {grades.length}
               </span>
+              <button className="button button-ghost" disabled={disabled} onClick={retry}>Обновить</button>
             </div>
 
             <GradeFilters
@@ -147,6 +137,8 @@ export default function App() {
                   editingId={editingId}
                   onEdit={handleEdit}
                   onDelete={handleDelete}
+                  canWrite={canWrite}
+                  disabled={disabled}
                 />
               )}
           </section>
@@ -154,8 +146,8 @@ export default function App() {
       </main>
 
       <footer className="footer">
-        <p>Данные хранятся только в этом браузере через localStorage.</p>
-        <p>Электронный дневник · лабораторная работа №4</p>
+        <p>React → REST API + JWT → MongoDB. localStorage хранит только токен.</p>
+        <p>Электронный дневник · лабораторная работа №6</p>
       </footer>
     </div>
   );

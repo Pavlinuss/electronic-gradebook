@@ -24,7 +24,7 @@ function valuesFromGrade(grade) {
   };
 }
 
-export default function GradeForm({ grade, onSubmit, onCancel }) {
+export default function GradeForm({ grade, onSubmit, onCancel, disabled = false }) {
   const [values, setValues] = useState(() => valuesFromGrade(grade));
   const [errors, setErrors] = useState({});
   const isEditing = Boolean(grade);
@@ -39,8 +39,9 @@ export default function GradeForm({ grade, onSubmit, onCancel }) {
     });
   }
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault();
+    if (disabled) return;
     const nextErrors = validateGrade(values);
 
     if (Object.keys(nextErrors).length) {
@@ -48,7 +49,8 @@ export default function GradeForm({ grade, onSubmit, onCancel }) {
       return;
     }
 
-    onSubmit(normalizeGrade(values));
+    const success = await onSubmit(normalizeGrade(values));
+    if (!success) return;
     setErrors({});
     if (!isEditing) setValues(emptyValues());
   }
@@ -60,6 +62,7 @@ export default function GradeForm({ grade, onSubmit, onCancel }) {
 
   return (
     <form className="grade-form" onSubmit={handleSubmit} noValidate>
+      <fieldset disabled={disabled}>
       <div className="form-heading">
         <div>
           <p className="eyebrow">{isEditing ? 'Редактирование' : 'Новая запись'}</p>
@@ -154,7 +157,7 @@ export default function GradeForm({ grade, onSubmit, onCancel }) {
       </div>
 
       <p className="form-hint">
-        Все изменения автоматически сохраняются в localStorage браузера.
+        Изменения отправляются на сервер. При ошибке данные формы остаются для повторной отправки.
       </p>
 
       <div className="form-actions">
@@ -165,6 +168,7 @@ export default function GradeForm({ grade, onSubmit, onCancel }) {
           {isEditing ? 'Сбросить' : 'Очистить'}
         </button>
       </div>
+      </fieldset>
     </form>
   );
 }

@@ -1,4 +1,4 @@
-const baseUrl = (import.meta.env?.VITE_API_URL || 'http://localhost:3000').replace(/\/$/, '');
+const baseUrl = (import.meta.env?.VITE_API_URL || 'http://localhost:3001').replace(/\/$/, '');
 export const TOKEN_KEY = 'gradebook.token';
 
 export class ApiError extends Error {

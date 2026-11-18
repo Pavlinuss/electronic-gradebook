@@ -1,4 +1,5 @@
 const express = require('express');
+const cors = require('cors');
 require('dotenv').config();
 const gradeRoutes = require('./routes/grades');
 const authRoutes = require('./routes/auth');
@@ -6,6 +7,11 @@ const { authenticate } = require('./middleware/auth');
 const { profile } = require('./controllers/auth');
 
 const app = express();
+app.use(cors({
+  origin: (process.env.CLIENT_ORIGIN || 'http://localhost:5173').split(',').map((origin) => origin.trim()),
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization'],
+}));
 app.use(express.json({ limit: '100kb' }));
 app.use(express.urlencoded({ extended: false, limit: '100kb' }));
 
