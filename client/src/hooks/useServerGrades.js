@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { addGrade, deleteGrade, fetchGrades, updateGrade } from '../api.js';
+import { defaultApi } from '../api.js';
 
-export function useServerGrades(token, onUnauthorized) {
+export function useServerGrades(token, onUnauthorized, api = defaultApi) {
   const [grades, setGrades] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loaded, setLoaded] = useState(false);
@@ -21,7 +21,7 @@ export function useServerGrades(token, onUnauthorized) {
     const controller = new AbortController();
     setLoading(true);
     setError('');
-    fetchGrades(token, controller.signal).then((data) => {
+    api.fetchGrades(token, controller.signal).then((data) => {
       if (controller.signal.aborted) return;
       setGrades(data);
       setLoaded(true);
@@ -33,7 +33,7 @@ export function useServerGrades(token, onUnauthorized) {
       if (!controller.signal.aborted) setLoading(false);
     });
     return () => controller.abort();
-  }, [token, revision, onUnauthorized]);
+  }, [api, token, revision, onUnauthorized]);
 
   async function mutate(kind, values, id) {
     if (locked.current || loading || !loaded) return false;
@@ -47,8 +47,8 @@ export function useServerGrades(token, onUnauthorized) {
     if (kind === 'update') setGrades((previous) => previous.map((grade) => grade.id === id ? { ...grade, ...values } : grade));
     if (kind === 'delete') setGrades((previous) => previous.filter((grade) => grade.id !== id));
     try {
-      const saved = kind === 'add' ? await addGrade(token, values)
-        : kind === 'update' ? await updateGrade(token, id, values) : await deleteGrade(token, id);
+      const saved = kind === 'add' ? await api.addGrade(token, values)
+        : kind === 'update' ? await api.updateGrade(token, id, values) : await api.deleteGrade(token, id);
       if (!active.current) return false;
       if (kind !== 'delete') {
         setGrades((previous) => previous.map((grade) => grade.id === (kind === 'add' ? temporaryId : id) ? saved : grade));

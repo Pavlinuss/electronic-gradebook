@@ -25,10 +25,32 @@ fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 button:disabled { opacity: 0.5; cursor: not-allowed; }
 .auth-shell { max-width: 520px; padding-top: 10vh; }
 .auth-form { display: grid; gap: 16px; margin-top: 24px; }
+.auth-shell .backend-select { margin: 16px 0; }
 .message { padding: 14px 18px; margin-bottom: 18px; border: 1px solid var(--line); border-radius: 10px; background: var(--brand-soft); overflow-wrap: anywhere; }
 .error-message { background: var(--danger-soft); color: #991b1b; }
 .workspace.read-only { grid-template-columns: minmax(0, 1fr); }
 .list-panel { min-width: 0; }
+.chat-panel { margin-bottom: 26px; overflow-wrap: anywhere; }
+.chat-status { margin-bottom: 12px; font-size: 14px; color: var(--ink-soft); }
+.chat-controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-start; }
+.chat-controls .field { flex: 1 1 220px; }
+.chat-controls .button { align-self: start; margin-top: 20px; }
+.chat-feed {
+  margin: 14px 0;
+  padding: 12px;
+  min-height: 4rem;
+  max-height: 16rem;
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+}
+.chat-feed ul { list-style: none; margin: 0; padding: 0; }
+.chat-feed li + li { margin-top: 8px; }
+.chat-entry { padding: 8px 12px; background: var(--surface); border-radius: 8px; }
+.chat-entry p { white-space: pre-wrap; margin-top: 4px; }
+.chat-entry time, .chat-presence { color: var(--ink-soft); font-size: 13px; }
+.chat-entry time { margin-inline-start: 8px; }
 .grade-table { overflow-x: auto; }
 @media (min-width: 721px) {
   .grade-head, .grade-row { min-width: 650px; }
@@ -67,6 +89,7 @@ h1, h2, h3, p {
 
 .topbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 16px;

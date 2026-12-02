@@ -1,17 +1,20 @@
 const express = require('express');
 const cors = require('cors');
+const { createServer } = require('node:http');
 require('dotenv').config();
 const gradeRoutes = require('./routes/grades');
 const authRoutes = require('./routes/auth');
 const { authenticate } = require('./middleware/auth');
 const { profile } = require('./controllers/auth');
+const attachChat = require('./socket-chat');
 
 const app = express();
-app.use(cors({
+const corsOptions = {
   origin: (process.env.CLIENT_ORIGIN || 'http://localhost:5173').split(',').map((origin) => origin.trim()),
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization'],
-}));
+};
+app.use(cors(corsOptions));
 app.use(express.json({ limit: '100kb' }));
 app.use(express.urlencoded({ extended: false, limit: '100kb' }));
 
@@ -43,7 +46,11 @@ if (require.main === module) {
   const port = process.env.PORT || 3000;
   const { sequelize } = require('./models');
   sequelize.authenticate()
-    .then(() => app.listen(port, () => console.log(`Server running at http://localhost:${port}`)))
+    .then(() => {
+      const server = createServer(app);
+      attachChat(server, { corsOptions, authenticate });
+      server.listen(port, () => console.log(`Server running at http://localhost:${port}`));
+    })
     .catch((error) => {
       console.error(`Database connection failed: ${error.message}`);
       process.exitCode = 1;

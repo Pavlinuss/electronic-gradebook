@@ -1,15 +1,18 @@
 require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
+const { createServer } = require('node:http');
 const { connectMongo, mongoose } = require('./config/mongo');
 const { router: auth, authenticate } = require('./routes/mongo-auth');
+const attachChat = require('./socket-chat');
 
 const app = express();
-app.use(cors({
+const corsOptions = {
   origin: (process.env.CLIENT_ORIGIN || 'http://localhost:5173').split(',').map((origin) => origin.trim()),
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization'],
-}));
+};
+app.use(cors(corsOptions));
 app.use(express.json({ limit: '100kb' }));
 app.get('/', (req, res) => res.json({ name: 'Electronic gradebook MongoDB API', resource: '/grades' }));
 app.use('/auth', auth);
@@ -33,9 +36,12 @@ if (require.main === module) {
     require('./config/auth')();
     await connectMongo();
     const port = process.env.MONGO_PORT || 3001;
-    const server = app.listen(port, () => console.log(`MongoDB API running at http://localhost:${port}`));
+    const server = createServer(app);
+    const io = attachChat(server, { corsOptions, authenticate });
+    server.listen(port, () => console.log(`MongoDB API running at http://localhost:${port}`));
     async function shutdown() {
-      server.close(async () => { await mongoose.disconnect(); });
+      await io.close();
+      await mongoose.disconnect();
     }
     process.once('SIGINT', shutdown);
     process.once('SIGTERM', shutdown);

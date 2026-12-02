@@ -1,5 +1,15 @@
-const baseUrl = (import.meta.env?.VITE_API_URL || 'http://localhost:3000').replace(/\/$/, '');
-export const TOKEN_KEY = 'gradebook.token';
+const configuredUrl = import.meta.env?.VITE_API_URL?.trim()?.replace(/\/+$/, '');
+export const apiTargets = [
+  { label: 'PostgreSQL', baseUrl: 'http://localhost:3000' },
+  { label: 'MongoDB', baseUrl: 'http://localhost:3001' },
+];
+if (configuredUrl && !apiTargets.some(({ baseUrl }) => baseUrl === configuredUrl)) {
+  apiTargets.push({ label: 'Пользовательский API', baseUrl: configuredUrl });
+}
+export const initialApiUrl = configuredUrl || apiTargets[0].baseUrl;
+
+export const tokenKeyFor = (baseUrl) => `gradebook.token:${baseUrl}`;
+export const TOKEN_KEY = tokenKeyFor(initialApiUrl);
 
 export class ApiError extends Error {
   constructor(message, status = 0) {
@@ -8,7 +18,7 @@ export class ApiError extends Error {
   }
 }
 
-async function request(path, { token, body, ...options } = {}) {
+async function request(baseUrl, path, { token, body, ...options } = {}) {
   let response;
   try {
     response = await fetch(`${baseUrl}${path}`, {
@@ -28,10 +38,17 @@ async function request(path, { token, body, ...options } = {}) {
   return data;
 }
 
-export const register = (data, signal) => request('/auth/register', { method: 'POST', body: data, signal });
-export const login = (data, signal) => request('/auth/login', { method: 'POST', body: data, signal });
-export const fetchProfile = (token, signal) => request('/profile', { token, signal });
-export const fetchGrades = (token, signal) => request('/grades', { token, signal });
-export const addGrade = (token, body) => request('/grades', { token, method: 'POST', body });
-export const updateGrade = (token, id, body) => request(`/grades/${encodeURIComponent(id)}`, { token, method: 'PUT', body });
-export const deleteGrade = (token, id) => request(`/grades/${encodeURIComponent(id)}`, { token, method: 'DELETE' });
+export function createApi(baseUrl) {
+  return {
+    baseUrl,
+    register: (data, signal) => request(baseUrl, '/auth/register', { method: 'POST', body: data, signal }),
+    login: (data, signal) => request(baseUrl, '/auth/login', { method: 'POST', body: data, signal }),
+    fetchProfile: (token, signal) => request(baseUrl, '/profile', { token, signal }),
+    fetchGrades: (token, signal) => request(baseUrl, '/grades', { token, signal }),
+    addGrade: (token, body) => request(baseUrl, '/grades', { token, method: 'POST', body }),
+    updateGrade: (token, id, body) => request(baseUrl, `/grades/${encodeURIComponent(id)}`, { token, method: 'PUT', body }),
+    deleteGrade: (token, id) => request(baseUrl, `/grades/${encodeURIComponent(id)}`, { token, method: 'DELETE' }),
+  };
+}
+
+export const defaultApi = createApi(initialApiUrl);

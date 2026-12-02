@@ -4,6 +4,8 @@ import GradeForm from './components/GradeForm.jsx';
 import GradeList, { GradeListSkeleton } from './components/GradeList.jsx';
 import Stats from './components/Stats.jsx';
 import Auth from './components/Auth.jsx';
+import SubjectChat from './components/SubjectChat.jsx';
+import { apiTargets, createApi, defaultApi } from './api.js';
 import { useServerGrades } from './hooks/useServerGrades.js';
 import {
   calculateStats,
@@ -12,11 +14,26 @@ import {
 } from './utils/grades.js';
 
 export default function App() {
-  return <Auth>{(session) => <Diary key={session.token} {...session} />}</Auth>;
+  const [api, setApi] = useState(defaultApi);
+  const target = apiTargets.find(({ baseUrl }) => baseUrl === api.baseUrl);
+  const backendSelect = (
+    <label className="field backend-select">
+      Сервер данных
+      <select value={api.baseUrl} onChange={(event) => setApi(createApi(event.target.value))}>
+        {apiTargets.map(({ label, baseUrl }) => <option key={baseUrl} value={baseUrl}>{label}</option>)}
+      </select>
+    </label>
+  );
+
+  return (
+    <Auth key={api.baseUrl} api={api} backendSelect={backendSelect}>
+      {(session) => <Diary key={session.token} {...session} api={api} targetLabel={target.label} backendSelect={backendSelect} />}
+    </Auth>
+  );
 }
 
-function Diary({ token, user, logout }) {
-  const { grades, loading: isLoading, loaded, error, notice, pending, mutate, retry } = useServerGrades(token, logout);
+function Diary({ baseUrl, token, user, logout, api, targetLabel, backendSelect }) {
+  const { grades, loading: isLoading, loaded, error, notice, pending, mutate, retry } = useServerGrades(token, logout, api);
   const [editingId, setEditingId] = useState(null);
   const [filters, setFilters] = useState({ query: '', semester: 'all', sort: 'date-desc' });
   const formRef = useRef(null);
@@ -29,7 +46,9 @@ function Diary({ token, user, logout }) {
   const editingGrade = grades.find((grade) => grade.id === editingId) ?? null;
 
   useEffect(() => {
+    const previousTitle = document.title;
     document.title = `Дневник · ${grades.length} ${pluralizeGrades(grades.length)}`;
+    return () => { document.title = previousTitle; };
   }, [grades.length]);
 
   async function handleSubmit(values) {
@@ -73,6 +92,7 @@ function Diary({ token, user, logout }) {
             <h1>Электронный дневник</h1>
           </div>
         </div>
+        {backendSelect}
         <div className={`save-status is-${pending ? 'saving' : 'saved'}`} role="status" aria-live="polite">
           <span className="save-dot" aria-hidden="true" />
           {pending ? 'Сохранение на сервере…' : `${user.email} · ${user.role}`}
@@ -87,7 +107,7 @@ function Diary({ token, user, logout }) {
             <h2 id="intro-title">Оценки под контролем</h2>
             <p className="lede">
               Добавляйте записи, редактируйте их и находите нужное по ученику,
-              предмету или семестру. Данные хранятся в MongoDB на сервере.
+              предмету или семестру. Источник данных: {targetLabel}.
             </p>
             <p className="hint">
               <span className="hint-key">Enter</span>
@@ -96,6 +116,8 @@ function Diary({ token, user, logout }) {
           </div>
           <Stats stats={stats} />
         </section>
+
+        <SubjectChat baseUrl={baseUrl} token={token} grades={grades} />
 
         {error && <div className="message error-message" role="alert">{error} <button className="button button-ghost" disabled={pending || isLoading} onClick={retry}>Повторить загрузку</button></div>}
         {notice && <p className="message" role="status">{notice}</p>}
@@ -145,8 +167,8 @@ function Diary({ token, user, logout }) {
       </main>
 
       <footer className="footer">
-        <p>React → REST API + JWT → MongoDB. localStorage хранит только токен.</p>
-        <p>Электронный дневник · лабораторная работа №6</p>
+        <p>React → REST API + JWT · {targetLabel}. Токены хранятся отдельно для каждого сервера.</p>
+        <p>Электронный дневник · лабораторная работа №7</p>
       </footer>
     </div>
   );

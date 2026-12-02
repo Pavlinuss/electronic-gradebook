@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
-import { fetchProfile, login, register, TOKEN_KEY } from '../api.js';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { defaultApi, tokenKeyFor } from '../api.js';
 
-export default function Auth({ children }) {
+export default function Auth({ api = defaultApi, backendSelect, children }) {
+  const tokenKey = tokenKeyFor(api.baseUrl);
   const [token, setToken] = useState(() => {
-    try { return localStorage.getItem(TOKEN_KEY) || ''; } catch { return ''; }
+    try { return localStorage.getItem(tokenKey) || ''; } catch { return ''; }
   });
   const [user, setUser] = useState(null);
   const [checking, setChecking] = useState(Boolean(token));
@@ -21,18 +22,18 @@ export default function Auth({ children }) {
     const controller = new AbortController();
     setChecking(true);
     setError('');
-    fetchProfile(token, controller.signal).then((profile) => {
+    api.fetchProfile(token, controller.signal).then((profile) => {
       if (!controller.signal.aborted) setUser(profile);
     }).catch((failure) => {
       if (controller.signal.aborted) return;
       setError(failure.message);
       if (failure.status === 401) {
-        try { localStorage.removeItem(TOKEN_KEY); } catch {}
+        try { localStorage.removeItem(tokenKey); } catch {}
         setToken('');
       }
     }).finally(() => { if (!controller.signal.aborted) setChecking(false); });
     return () => controller.abort();
-  }, [token, revision]);
+  }, [api, token, tokenKey, revision]);
 
   async function submit(event) {
     event.preventDefault();
@@ -43,10 +44,11 @@ export default function Auth({ children }) {
     attempt.current = controller;
     try {
       const credentials = { email, password };
-      if (mode === 'register') await register(credentials, controller.signal);
-      const result = await login(credentials, controller.signal);
+      if (mode === 'register') await api.register(credentials, controller.signal);
       if (controller.signal.aborted) return;
-      localStorage.setItem(TOKEN_KEY, result.token);
+      const result = await api.login(credentials, controller.signal);
+      if (controller.signal.aborted) return;
+      try { localStorage.setItem(tokenKey, result.token); } catch {}
       setPassword('');
       setToken(result.token);
     } catch (failure) {
@@ -54,20 +56,21 @@ export default function Auth({ children }) {
     } finally { if (!controller.signal.aborted) setBusy(false); }
   }
 
-  function logout() {
-    try { localStorage.removeItem(TOKEN_KEY); } catch {}
+  const logout = useCallback(() => {
+    try { localStorage.removeItem(tokenKey); } catch {}
     setUser(null);
     setToken('');
     setChecking(false);
     setError('');
-  }
+  }, [tokenKey]);
 
-  if (user) return children({ token, user, logout });
+  if (user) return children({ baseUrl: api.baseUrl, token, user, logout });
   return (
     <main className="app-shell auth-shell">
       <section className="panel">
         <p className="eyebrow">Электронный дневник · REST API</p>
         <h1>{checking ? 'Проверка сессии…' : mode === 'login' ? 'Вход в дневник' : 'Регистрация'}</h1>
+        {backendSelect}
         {error && <p className="message error-message" role="alert">{error}</p>}
         {token ? (
           <div className="form-actions">
