@@ -19,7 +19,6 @@ const gradeSchema = new mongoose.Schema({
   },
   comment: { type: String, default: '', trim: true, maxlength: 1000 },
   semester: { type: Number, enum: [1, 2], default: 1 },
-  // Comments belong to a grade and are deleted together with the parent document.
   comments: { type: [commentSchema], default: [] },
 }, { strict: 'throw', timestamps: true, toJSON: { transform: publicDocument } });
 

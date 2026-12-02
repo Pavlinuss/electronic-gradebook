@@ -4,7 +4,6 @@ const { UniqueConstraintError } = require('sequelize');
 const { User } = require('../models');
 const jwtSecret = require('../config/auth');
 
-// Compare a hash even for unknown emails to reduce login timing differences.
 const dummyHash = bcrypt.hashSync('not-a-user-password', 10);
 
 function credentials(body) {
@@ -13,7 +12,6 @@ function credentials(body) {
   if (typeof body.email !== 'string' || typeof body.password !== 'string') return null;
   const email = body.email.trim().toLowerCase();
   if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return null;
-  // bcrypt only uses the first 72 bytes, not 72 characters.
   if (body.password.length < 8 || Buffer.byteLength(body.password, 'utf8') > 72) return null;
   return { email, password: body.password };
 }
@@ -29,7 +27,6 @@ exports.register = async (req, res, next) => {
     const user = await User.create({ email: data.email, passwordHash, role: 'user' });
     res.status(201).json(user);
   } catch (error) {
-    // The unique index also protects simultaneous registrations.
     if (error instanceof UniqueConstraintError) {
       return res.status(409).json({ error: 'Email is already registered' });
     }

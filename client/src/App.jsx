@@ -28,7 +28,6 @@ function Diary({ token, user, logout }) {
   );
   const editingGrade = grades.find((grade) => grade.id === editingId) ?? null;
 
-  // Дополнительный эффект: заголовок страницы зависит от количества записей.
   useEffect(() => {
     document.title = `Дневник · ${grades.length} ${pluralizeGrades(grades.length)}`;
   }, [grades.length]);

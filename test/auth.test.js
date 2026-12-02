@@ -9,7 +9,6 @@ const { UniqueConstraintError } = require('sequelize');
 const { User, Grade, sequelize } = require('../models');
 const app = require('../server');
 
-// These HTTP tests use real bcrypt/JWT but mock only database operations.
 const users = [];
 let server;
 let base;

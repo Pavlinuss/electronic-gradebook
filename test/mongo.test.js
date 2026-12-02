@@ -10,7 +10,6 @@ test('MongoDB HTTP integration: auth, CRUD, nested comments and validation', {
   skip: !process.env.TEST_MONGO_URI && 'Set TEST_MONGO_URI to run real MongoDB integration tests',
 }, async (t) => {
   const uri = process.env.TEST_MONGO_URI;
-  // Never clean collections or drop a database; delete only this test's records.
   assert.match(new URL(uri).pathname, /\/_?[a-z\d_-]+_test$/i, 'Use a separate database ending in _test');
   process.env.JWT_SECRET ||= randomBytes(32).toString('hex');
   let server;

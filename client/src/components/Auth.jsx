@@ -27,7 +27,7 @@ export default function Auth({ children }) {
       if (controller.signal.aborted) return;
       setError(failure.message);
       if (failure.status === 401) {
-        try { localStorage.removeItem(TOKEN_KEY); } catch { /* Storage may be disabled. */ }
+        try { localStorage.removeItem(TOKEN_KEY); } catch {}
         setToken('');
       }
     }).finally(() => { if (!controller.signal.aborted) setChecking(false); });
@@ -55,7 +55,7 @@ export default function Auth({ children }) {
   }
 
   function logout() {
-    try { localStorage.removeItem(TOKEN_KEY); } catch { /* Session is still cleared in memory. */ }
+    try { localStorage.removeItem(TOKEN_KEY); } catch {}
     setUser(null);
     setToken('');
     setChecking(false);

@@ -38,7 +38,6 @@ router.get('/', async (req, res) => {
     if (!['student', 'subject'].includes(key) || typeof value !== 'string' || !value.trim()) {
       return res.status(400).json({ error: 'Only non-empty student and subject query parameters are supported' });
     }
-    // Escape user input rather than accepting arbitrary regular expressions or query operators.
     filter[key] = new RegExp(`^${value.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i');
   }
   res.json(await Grade.find(filter).sort({ _id: 1 }));
@@ -62,7 +61,6 @@ router.put('/:id', isAdmin, checkIds, async (req, res) => {
 router.delete('/:id', isAdmin, checkIds, async (req, res) => {
   const grade = await Grade.findByIdAndDelete(req.params.id);
   if (!grade) return res.status(404).json({ error: 'Grade not found' });
-  // Keep the existing React client's 204 contract. Mongoose returns the removed document internally.
   res.status(204).end();
 });
 

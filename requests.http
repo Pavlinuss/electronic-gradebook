@@ -32,10 +32,6 @@ GET {{baseUrl}}/profile
 GET {{baseUrl}}/profile
 Authorization: Bearer invalid-token
 
-# Grade writes below return 403 for user.
-# To test admin access after registration, run locally:
-# npm run user:admin -- student@example.com
-# Existing tokens use the updated database role immediately.
 
 ### список оценок: 200
 GET {{baseUrl}}/grades

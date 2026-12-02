@@ -32,7 +32,6 @@ export function useServerGrades(token, onUnauthorized) {
     }).finally(() => {
       if (!controller.signal.aborted) setLoading(false);
     });
-    // Cancels GET on logout, unmount, retry and StrictMode effect replay.
     return () => controller.abort();
   }, [token, revision, onUnauthorized]);
 
@@ -42,7 +41,6 @@ export function useServerGrades(token, onUnauthorized) {
     setPending(true);
     setError('');
     setNotice('');
-    // Writes are serialized: a failed request can safely restore this snapshot.
     const snapshot = grades;
     const temporaryId = `pending-${crypto.randomUUID()}`;
     if (kind === 'add') setGrades((previous) => [{ id: temporaryId, ...values }, ...previous]);

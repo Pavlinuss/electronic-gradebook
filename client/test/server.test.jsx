@@ -21,7 +21,6 @@ describe('Server integration hook', () => {
     const fetch = vi.fn().mockResolvedValue(response([grade]));
     vi.stubGlobal('fetch', fetch);
     const { result, unmount } = renderHook(() => useServerGrades('jwt', vi.fn()));
-    // Use a stable callback to avoid retriggering the effect on each render.
     unmount();
     const logout = vi.fn();
     const mounted = renderHook(() => useServerGrades('jwt', logout));

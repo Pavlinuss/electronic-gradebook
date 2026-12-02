@@ -3,7 +3,6 @@ const controller = require('../controllers/grades');
 const { authenticate, isAdmin } = require('../middleware/auth');
 
 router.use(authenticate);
-// Check write permissions before resolving :id or accessing any grade.
 router.use((req, res, next) => {
   if (['POST', 'PUT', 'DELETE'].includes(req.method)) return isAdmin(req, res, next);
   next();

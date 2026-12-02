@@ -1,0 +1,12 @@
+docker compose -f /mnt/c/Users/user/itivp2/compose.mongo.yml exec mongo mongosh electronic_gradebook
+
+
+show collections
+db.grades.find().pretty()
+db.users.find({}, {email: 1, role: 1})
+
+
+db.users.updateOne(
+  { email: 'dudnikov.novopaviel@gmail.com' },
+  { $set: { role: 'admin' } }
+)

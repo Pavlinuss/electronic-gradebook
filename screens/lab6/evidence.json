@@ -1,0 +1,234 @@
+{
+  "run": "report6-1795014946485",
+  "capturedAt": "2026-11-18T15:15:52.670Z",
+  "api": "http://localhost:3001",
+  "app": "http://localhost:5173",
+  "database": "electronic_gradebook",
+  "mongoVersion": "8.0.38",
+  "gradeId": "6afdc1235a392fdadd18f435",
+  "assertions": "All passed: registration, login, profile, POST, GET, PUT, embedded POST/PUT/PATCH/DELETE, document persistence, DELETE 204, GET 404, database absence",
+  "records": [
+    {
+      "label": "Actual HTTP request",
+      "request": "GET http://localhost:3001/profile\nAuthorization: Bearer [not displayed]\n",
+      "status": "HTTP 200 OK",
+      "response": {
+        "email": "report6-1795014946485@example.test",
+        "role": "admin",
+        "createdAt": "2026-11-18T15:15:46.896Z",
+        "updatedAt": "2026-11-18T15:15:46.896Z",
+        "id": "6afdc1225a392fdadd18f434"
+      },
+      "time": "2026-11-18T15:15:46.973Z"
+    },
+    {
+      "label": "Actual HTTP request",
+      "request": "POST http://localhost:3001/grades\nAuthorization: Bearer [not displayed]\nContent-Type: application/json\n\n{\n  \"student\": \"Lab6 Demo report6-1795014946485\",\n  \"subject\": \"MongoDB document database\",\n  \"value\": 4,\n  \"date\": \"2026-11-18\",\n  \"comment\": \"Fresh CRUD evidence; isolated test record\",\n  \"semester\": 1\n}",
+      "status": "HTTP 201 Created",
+      "response": {
+        "student": "Lab6 Demo report6-1795014946485",
+        "subject": "MongoDB document database",
+        "value": 4,
+        "date": "2026-11-18",
+        "comment": "Fresh CRUD evidence; isolated test record",
+        "semester": 1,
+        "comments": [],
+        "createdAt": "2026-11-18T15:15:47.322Z",
+        "updatedAt": "2026-11-18T15:15:47.322Z",
+        "id": "6afdc1235a392fdadd18f435"
+      },
+      "time": "2026-11-18T15:15:47.317Z"
+    },
+    {
+      "label": "Actual HTTP request",
+      "request": "GET http://localhost:3001/grades/6afdc1235a392fdadd18f435\nAuthorization: Bearer [not displayed]\n",
+      "status": "HTTP 200 OK",
+      "response": {
+        "student": "Lab6 Demo report6-1795014946485",
+        "subject": "MongoDB document database",
+        "value": 4,
+        "date": "2026-11-18",
+        "comment": "Fresh CRUD evidence; isolated test record",
+        "semester": 1,
+        "comments": [],
+        "createdAt": "2026-11-18T15:15:47.322Z",
+        "updatedAt": "2026-11-18T15:15:47.322Z",
+        "id": "6afdc1235a392fdadd18f435"
+      },
+      "time": "2026-11-18T15:15:48.955Z"
+    },
+    {
+      "label": "Actual HTTP request",
+      "request": "PUT http://localhost:3001/grades/6afdc1235a392fdadd18f435\nAuthorization: Bearer [not displayed]\nContent-Type: application/json\n\n{\n  \"student\": \"Lab6 Demo report6-1795014946485\",\n  \"subject\": \"MongoDB document database\",\n  \"value\": 5,\n  \"date\": \"2026-11-18\",\n  \"comment\": \"Updated through PUT; original ObjectId preserved\",\n  \"semester\": 2\n}",
+      "status": "HTTP 200 OK",
+      "response": {
+        "student": "Lab6 Demo report6-1795014946485",
+        "subject": "MongoDB document database",
+        "value": 5,
+        "date": "2026-11-18",
+        "comment": "Updated through PUT; original ObjectId preserved",
+        "semester": 2,
+        "comments": [],
+        "createdAt": "2026-11-18T15:15:47.322Z",
+        "updatedAt": "2026-11-18T15:15:49.576Z",
+        "id": "6afdc1235a392fdadd18f435"
+      },
+      "time": "2026-11-18T15:15:49.572Z"
+    },
+    {
+      "label": "Actual HTTP request",
+      "request": "POST http://localhost:3001/grades/6afdc1235a392fdadd18f435/comments\nAuthorization: Bearer [not displayed]\nContent-Type: application/json\n\n{\n  \"author\": \"Lab6 reviewer\",\n  \"text\": \"Embedded comment created through the API\"\n}",
+      "status": "HTTP 201 Created",
+      "response": {
+        "student": "Lab6 Demo report6-1795014946485",
+        "subject": "MongoDB document database",
+        "value": 5,
+        "date": "2026-11-18",
+        "comment": "Updated through PUT; original ObjectId preserved",
+        "semester": 2,
+        "comments": [
+          {
+            "author": "Lab6 reviewer",
+            "text": "Embedded comment created through the API",
+            "likes": 0,
+            "_id": "6afdc1265a392fdadd18f436",
+            "createdAt": "2026-11-18T15:15:50.185Z"
+          }
+        ],
+        "createdAt": "2026-11-18T15:15:47.322Z",
+        "updatedAt": "2026-11-18T15:15:50.184Z",
+        "id": "6afdc1235a392fdadd18f435"
+      },
+      "time": "2026-11-18T15:15:50.180Z"
+    },
+    {
+      "label": "Actual HTTP request",
+      "request": "PUT http://localhost:3001/grades/6afdc1235a392fdadd18f435/comments/6afdc1265a392fdadd18f436\nAuthorization: Bearer [not displayed]\nContent-Type: application/json\n\n{\n  \"text\": \"Nested text updated using the positional $ operator\"\n}",
+      "status": "HTTP 200 OK",
+      "response": {
+        "student": "Lab6 Demo report6-1795014946485",
+        "subject": "MongoDB document database",
+        "value": 5,
+        "date": "2026-11-18",
+        "comment": "Updated through PUT; original ObjectId preserved",
+        "semester": 2,
+        "comments": [
+          {
+            "author": "Lab6 reviewer",
+            "text": "Nested text updated using the positional $ operator",
+            "likes": 0,
+            "_id": "6afdc1265a392fdadd18f436",
+            "createdAt": "2026-11-18T15:15:50.185Z"
+          }
+        ],
+        "createdAt": "2026-11-18T15:15:47.322Z",
+        "updatedAt": "2026-11-18T15:15:50.801Z",
+        "id": "6afdc1235a392fdadd18f435"
+      },
+      "time": "2026-11-18T15:15:50.798Z"
+    },
+    {
+      "label": "Actual HTTP request",
+      "request": "PATCH http://localhost:3001/grades/6afdc1235a392fdadd18f435/comments/6afdc1265a392fdadd18f436/like\nAuthorization: Bearer [not displayed]\nContent-Type: application/json\n\n{}",
+      "status": "HTTP 200 OK",
+      "response": {
+        "student": "Lab6 Demo report6-1795014946485",
+        "subject": "MongoDB document database",
+        "value": 5,
+        "date": "2026-11-18",
+        "comment": "Updated through PUT; original ObjectId preserved",
+        "semester": 2,
+        "comments": [
+          {
+            "author": "Lab6 reviewer",
+            "text": "Nested text updated using the positional $ operator",
+            "likes": 1,
+            "_id": "6afdc1265a392fdadd18f436",
+            "createdAt": "2026-11-18T15:15:50.185Z"
+          }
+        ],
+        "createdAt": "2026-11-18T15:15:47.322Z",
+        "updatedAt": "2026-11-18T15:15:50.809Z",
+        "id": "6afdc1235a392fdadd18f435"
+      },
+      "time": "2026-11-18T15:15:50.805Z"
+    },
+    {
+      "label": "Direct MongoDB driver query (not an API response)",
+      "request": "Database: electronic_gradebook\nCollection: grades\nMongoDB server: 8.0.38\n\ndb.grades.findOne({ _id: ObjectId(\"6afdc1235a392fdadd18f435\") })\n\ndb.grades.getIndexes()",
+      "status": "MongoDB query succeeded",
+      "response": {
+        "document": {
+          "_id": "6afdc1235a392fdadd18f435",
+          "student": "Lab6 Demo report6-1795014946485",
+          "subject": "MongoDB document database",
+          "value": 5,
+          "date": "2026-11-18",
+          "comment": "Updated through PUT; original ObjectId preserved",
+          "semester": 2,
+          "comments": [
+            {
+              "author": "Lab6 reviewer",
+              "text": "Nested text updated using the positional $ operator",
+              "likes": 1,
+              "_id": "6afdc1265a392fdadd18f436",
+              "createdAt": "2026-11-18T15:15:50.185Z"
+            }
+          ],
+          "createdAt": "2026-11-18T15:15:47.322Z",
+          "updatedAt": "2026-11-18T15:15:50.809Z",
+          "__v": 0
+        },
+        "indexes": [
+          {
+            "name": "_id_",
+            "key": {
+              "_id": 1
+            }
+          },
+          {
+            "name": "student_1_subject_1",
+            "key": {
+              "student": 1,
+              "subject": 1
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "Actual HTTP request",
+      "request": "DELETE http://localhost:3001/grades/6afdc1235a392fdadd18f435/comments/6afdc1265a392fdadd18f436\nAuthorization: Bearer [not displayed]\n",
+      "status": "HTTP 200 OK",
+      "response": {
+        "student": "Lab6 Demo report6-1795014946485",
+        "subject": "MongoDB document database",
+        "value": 5,
+        "date": "2026-11-18",
+        "comment": "Updated through PUT; original ObjectId preserved",
+        "semester": 2,
+        "comments": [],
+        "createdAt": "2026-11-18T15:15:47.322Z",
+        "updatedAt": "2026-11-18T15:15:52.062Z",
+        "id": "6afdc1235a392fdadd18f435"
+      },
+      "time": "2026-11-18T15:15:52.059Z"
+    },
+    {
+      "label": "Actual HTTP request",
+      "request": "DELETE http://localhost:3001/grades/6afdc1235a392fdadd18f435\nAuthorization: Bearer [not displayed]\n",
+      "status": "HTTP 204 No Content",
+      "response": "(empty response body)",
+      "time": "2026-11-18T15:15:52.066Z"
+    },
+    {
+      "label": "Actual HTTP request",
+      "request": "GET http://localhost:3001/grades/6afdc1235a392fdadd18f435\nAuthorization: Bearer [not displayed]\n",
+      "status": "HTTP 404 Not Found",
+      "response": {
+        "error": "Grade or comment not found"
+      },
+      "time": "2026-11-18T15:15:52.071Z"
+    }
+  ]
+}

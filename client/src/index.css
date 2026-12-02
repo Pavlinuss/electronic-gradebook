@@ -65,8 +65,6 @@ h1, h2, h3, p {
   color: var(--brand);
 }
 
-/* ---------- Верхняя панель ---------- */
-
 .topbar {
   display: flex;
   align-items: center;
@@ -131,8 +129,6 @@ h1, h2, h3, p {
 @keyframes pulse {
   50% { opacity: 0.35; }
 }
-
-/* ---------- Вступление и статистика ---------- */
 
 .intro {
   display: grid;
@@ -237,8 +233,6 @@ h1, h2, h3, p {
   color: var(--ink);
 }
 
-/* ---------- Рабочая область ---------- */
-
 .workspace {
   display: grid;
   grid-template-columns: minmax(320px, 420px) minmax(0, 1fr);
@@ -281,8 +275,6 @@ h1, h2, h3, p {
   padding: 6px 12px;
   white-space: nowrap;
 }
-
-/* ---------- Форма ---------- */
 
 .form-heading {
   display: flex;
@@ -377,8 +369,6 @@ h1, h2, h3, p {
   margin-top: 16px;
 }
 
-/* ---------- Кнопки ---------- */
-
 .button {
   border: none;
   border-radius: 10px;
@@ -442,8 +432,6 @@ h1, h2, h3, p {
   color: var(--danger);
 }
 
-/* ---------- Фильтры ---------- */
-
 .filters {
   display: grid;
   grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 1.1fr) auto;
@@ -480,8 +468,6 @@ h1, h2, h3, p {
   height: 41px;
   white-space: nowrap;
 }
-
-/* ---------- Таблица ---------- */
 
 .grade-table {
   display: flex;
@@ -598,8 +584,6 @@ h1, h2, h3, p {
   justify-content: flex-end;
 }
 
-/* ---------- Пустое состояние и скелетон ---------- */
-
 .empty-state {
   text-align: center;
   padding: 44px 20px;
@@ -651,8 +635,6 @@ h1, h2, h3, p {
   to { background-position: -200% 0; }
 }
 
-/* ---------- Подвал ---------- */
-
 .footer {
   margin-top: 34px;
   padding-top: 18px;
@@ -664,8 +646,6 @@ h1, h2, h3, p {
   font-size: 12px;
   color: var(--ink-soft);
 }
-
-/* ---------- Адаптивность ---------- */
 
 @media (max-width: 1020px) {
   .intro,
