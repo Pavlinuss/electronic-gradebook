@@ -1,0 +1,16 @@
+**
+!package.json
+!package-lock.json
+!.sequelizerc
+!server.js
+!server-mongo.js
+!socket-chat.js
+!config/**
+!controllers/**
+!middleware/**
+!migrations/**
+!models/**
+!routes/**
+!scripts/make-admin.js
+!scripts/make-mongo-admin.js
+!seeders/**

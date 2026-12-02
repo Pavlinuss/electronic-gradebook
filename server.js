@@ -7,10 +7,12 @@ const authRoutes = require('./routes/auth');
 const { authenticate } = require('./middleware/auth');
 const { profile } = require('./controllers/auth');
 const attachChat = require('./socket-chat');
+const clientOrigins = require('./config/client-origins');
+const { sequelize } = require('./models');
 
 const app = express();
 const corsOptions = {
-  origin: (process.env.CLIENT_ORIGIN || 'http://localhost:5173').split(',').map((origin) => origin.trim()),
+  origin: clientOrigins(),
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization'],
 };
@@ -20,6 +22,15 @@ app.use(express.urlencoded({ extended: false, limit: '100kb' }));
 
 app.get('/', (req, res) => {
   res.json({ name: 'Electronic gradebook API', resource: '/grades' });
+});
+app.get('/health', async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  try {
+    await sequelize.authenticate();
+    res.json({ status: 'ok' });
+  } catch {
+    res.status(503).json({ status: 'unavailable' });
+  }
 });
 app.use('/grades', gradeRoutes);
 app.use('/auth', authRoutes);
@@ -44,7 +55,6 @@ app.use((err, req, res, next) => {
 if (require.main === module) {
   require('./config/auth')();
   const port = process.env.PORT || 3000;
-  const { sequelize } = require('./models');
   sequelize.authenticate()
     .then(() => {
       const server = createServer(app);

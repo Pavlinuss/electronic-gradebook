@@ -1,7 +1,8 @@
-const configuredUrl = import.meta.env?.VITE_API_URL?.trim()?.replace(/\/+$/, '');
+const dockerProxy = import.meta.env?.VITE_DOCKER_PROXY === 'true';
+const configuredUrl = dockerProxy ? undefined : import.meta.env?.VITE_API_URL?.trim()?.replace(/\/+$/, '');
 export const apiTargets = [
-  { label: 'PostgreSQL', baseUrl: 'http://localhost:3000' },
-  { label: 'MongoDB', baseUrl: 'http://localhost:3001' },
+  { label: 'PostgreSQL', baseUrl: dockerProxy ? '/api' : 'http://localhost:3000' },
+  { label: 'MongoDB', baseUrl: dockerProxy ? '/api/mongo' : 'http://localhost:3001' },
 ];
 if (configuredUrl && !apiTargets.some(({ baseUrl }) => baseUrl === configuredUrl)) {
   apiTargets.push({ label: 'Пользовательский API', baseUrl: configuredUrl });
@@ -10,6 +11,11 @@ export const initialApiUrl = configuredUrl || apiTargets[0].baseUrl;
 
 export const tokenKeyFor = (baseUrl) => `gradebook.token:${baseUrl}`;
 export const TOKEN_KEY = tokenKeyFor(initialApiUrl);
+
+export function socketTargetFor(baseUrl) {
+  if (!dockerProxy) return [baseUrl, {}];
+  return [undefined, { path: baseUrl === '/api/mongo' ? '/mongo/socket.io/' : '/socket.io/' }];
+}
 
 export class ApiError extends Error {
   constructor(message, status = 0) {

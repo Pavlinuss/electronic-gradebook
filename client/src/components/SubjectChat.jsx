@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { io } from 'socket.io-client';
+import { socketTargetFor } from '../api.js';
 
 const ROOM_LIMIT = 100;
 const TEXT_LIMIT = 2000;
@@ -24,7 +25,8 @@ export default function SubjectChat({ baseUrl, token, grades }) {
   const [actionError, setActionError] = useState('');
 
   useEffect(() => {
-    const socket = io(baseUrl, { auth: { token }, autoConnect: false });
+    const [origin, options] = socketTargetFor(baseUrl);
+    const socket = io(origin, { ...options, auth: { token }, autoConnect: false });
     let desiredRoom = '';
     let activeRoom = '';
     let historyRoom = '';

@@ -1,0 +1,116 @@
+name: gradebook-lab8
+
+x-postgres-env: &postgres-env
+  NODE_ENV: production
+  DATABASE_URL: postgres://${POSTGRES_USER:-gradebook}:${POSTGRES_PASSWORD:-gradebook_dev_password}@postgres:5432/${POSTGRES_DB:-electronic_gradebook}
+  DB_SSL: 'false'
+
+x-api-env: &api-env
+  NODE_ENV: production
+  JWT_SECRET: ${JWT_SECRET:-gradebook-lab8-local-dev-only-secret-change-me}
+  FRONTEND_PORT: ${FRONTEND_PORT:-80}
+  CLIENT_ORIGIN: ${CLIENT_ORIGIN:-}
+
+x-api: &api
+  image: ${BACKEND_IMAGE:-gradebook-lab8-backend:local}
+  build:
+    context: .
+    target: runtime
+    args:
+      NODE_IMAGE: ${NODE_IMAGE:-node:24-alpine}
+  init: true
+  restart: unless-stopped
+  healthcheck:
+    test: [CMD, node, -e, "fetch('http://127.0.0.1:' + (process.env.PORT || process.env.MONGO_PORT) + '/health').then(r => { if (!r.ok) process.exit(1) }).catch(() => process.exit(1))"]
+    interval: 10s
+    timeout: 5s
+    retries: 5
+    start_period: 10s
+
+services:
+  frontend:
+    image: ${FRONTEND_IMAGE:-gradebook-lab8-frontend:local}
+    build:
+      context: ./client
+      args:
+        NODE_IMAGE: ${NODE_IMAGE:-node:24-alpine}
+        NGINX_IMAGE: ${NGINX_IMAGE:-nginx:stable-alpine}
+    ports:
+      - '127.0.0.1:${FRONTEND_PORT:-80}:80'
+    depends_on:
+      backend:
+        condition: service_healthy
+      backend-mongo:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, 'http://127.0.0.1/healthz']
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  backend:
+    <<: *api
+    environment:
+      <<: [*api-env, *postgres-env]
+      PORT: '3000'
+    ports:
+      - '127.0.0.1:${BACKEND_PORT:-5000}:3000'
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+
+  backend-mongo:
+    <<: *api
+    command: [node, server-mongo.js]
+    environment:
+      <<: *api-env
+      MONGO_PORT: '3001'
+      MONGO_URI: mongodb://mongo:27017/electronic_gradebook
+    depends_on:
+      mongo:
+        condition: service_healthy
+
+  migrate:
+    image: ${MIGRATE_IMAGE:-gradebook-lab8-migrate:local}
+    build:
+      context: .
+      target: migrate
+      args:
+        NODE_IMAGE: ${NODE_IMAGE:-node:24-alpine}
+    environment: *postgres-env
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  postgres:
+    image: ${POSTGRES_IMAGE:-postgres:16-alpine}
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-electronic_gradebook}
+      POSTGRES_USER: ${POSTGRES_USER:-gradebook}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-gradebook_dev_password}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    restart: unless-stopped
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -h 127.0.0.1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 5s
+      timeout: 4s
+      retries: 12
+
+  mongo:
+    image: ${MONGO_IMAGE:-mongo:8.0}
+    volumes:
+      - mongo_data:/data/db
+    restart: unless-stopped
+    healthcheck:
+      test: [CMD, mongosh, --quiet, --eval, 'quit(db.adminCommand({ping: 1}).ok === 1 ? 0 : 1)']
+      interval: 5s
+      timeout: 4s
+      retries: 12
+
+volumes:
+  postgres_data:
+  mongo_data:

@@ -5,16 +5,27 @@ const { createServer } = require('node:http');
 const { connectMongo, mongoose } = require('./config/mongo');
 const { router: auth, authenticate } = require('./routes/mongo-auth');
 const attachChat = require('./socket-chat');
+const clientOrigins = require('./config/client-origins');
 
 const app = express();
 const corsOptions = {
-  origin: (process.env.CLIENT_ORIGIN || 'http://localhost:5173').split(',').map((origin) => origin.trim()),
+  origin: clientOrigins(),
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization'],
 };
 app.use(cors(corsOptions));
 app.use(express.json({ limit: '100kb' }));
 app.get('/', (req, res) => res.json({ name: 'Electronic gradebook MongoDB API', resource: '/grades' }));
+app.get('/health', async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  try {
+    if (mongoose.connection.readyState !== 1) return res.status(503).json({ status: 'unavailable' });
+    await mongoose.connection.db.command({ ping: 1 });
+    res.json({ status: 'ok' });
+  } catch {
+    res.status(503).json({ status: 'unavailable' });
+  }
+});
 app.use('/auth', auth);
 app.get('/profile', authenticate, (req, res) => res.set('Cache-Control', 'no-store').json(req.user));
 app.use('/grades', require('./routes/mongo-grades'));
