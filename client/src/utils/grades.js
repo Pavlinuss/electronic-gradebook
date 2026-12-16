@@ -122,12 +122,12 @@ export function filterAndSortGrades(grades = [], filters = {}) {
 
 export function formatDate(iso) {
   if (!isIsoDate(iso)) return iso;
-  const [year, month, day] = iso.split('-').map(Number);
   return new Intl.DateTimeFormat('ru-RU', {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
-  }).format(new Date(year, month - 1, day));
+    timeZone: 'UTC',
+  }).format(new Date(`${iso}T00:00:00.000Z`));
 }
 
 export function formatAverage(average) {

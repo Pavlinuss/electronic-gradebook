@@ -11,6 +11,7 @@ export function useServerGrades(token, onUnauthorized, api = defaultApi) {
   const [revision, setRevision] = useState(0);
   const locked = useRef(false);
   const active = useRef(false);
+  const temporaryIdSequence = useRef(0);
 
   useEffect(() => {
     active.current = true;
@@ -38,15 +39,16 @@ export function useServerGrades(token, onUnauthorized, api = defaultApi) {
   async function mutate(kind, values, id) {
     if (locked.current || loading || !loaded) return false;
     locked.current = true;
-    setPending(true);
-    setError('');
-    setNotice('');
     const snapshot = grades;
-    const temporaryId = `pending-${crypto.randomUUID()}`;
-    if (kind === 'add') setGrades((previous) => [{ id: temporaryId, ...values }, ...previous]);
-    if (kind === 'update') setGrades((previous) => previous.map((grade) => grade.id === id ? { ...grade, ...values } : grade));
-    if (kind === 'delete') setGrades((previous) => previous.filter((grade) => grade.id !== id));
     try {
+      setPending(true);
+      setError('');
+      setNotice('');
+      // This ID is only used in local state, so it needs no secure-context API.
+      const temporaryId = kind === 'add' ? `pending-${++temporaryIdSequence.current}` : undefined;
+      if (kind === 'add') setGrades((previous) => [{ ...values, id: temporaryId }, ...previous]);
+      if (kind === 'update') setGrades((previous) => previous.map((grade) => grade.id === id ? { ...grade, ...values } : grade));
+      if (kind === 'delete') setGrades((previous) => previous.filter((grade) => grade.id !== id));
       const saved = kind === 'add' ? await api.addGrade(token, values)
         : kind === 'update' ? await api.updateGrade(token, id, values) : await api.deleteGrade(token, id);
       if (!active.current) return false;

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { defaultApi, tokenKeyFor } from '../api.js';
 
-export default function Auth({ api = defaultApi, backendSelect, children }) {
+export default function Auth({ api = defaultApi, demoAccess, isMongo, children }) {
   const tokenKey = tokenKeyFor(api.baseUrl);
   const [token, setToken] = useState(() => {
     try { return localStorage.getItem(tokenKey) || ''; } catch { return ''; }
@@ -37,7 +37,7 @@ export default function Auth({ api = defaultApi, backendSelect, children }) {
 
   async function submit(event) {
     event.preventDefault();
-    if (busy) return;
+    if (attempt.current) return;
     setBusy(true);
     setError('');
     const controller = new AbortController();
@@ -53,7 +53,10 @@ export default function Auth({ api = defaultApi, backendSelect, children }) {
       setToken(result.token);
     } catch (failure) {
       if (!controller.signal.aborted) setError(failure.message);
-    } finally { if (!controller.signal.aborted) setBusy(false); }
+    } finally {
+      if (attempt.current === controller) attempt.current = null;
+      if (!controller.signal.aborted) setBusy(false);
+    }
   }
 
   const logout = useCallback(() => {
@@ -68,9 +71,8 @@ export default function Auth({ api = defaultApi, backendSelect, children }) {
   return (
     <main className="app-shell auth-shell">
       <section className="panel">
-        <p className="eyebrow">Электронный дневник · REST API</p>
-        <h1>{checking ? 'Проверка сессии…' : mode === 'login' ? 'Вход в дневник' : 'Регистрация'}</h1>
-        {backendSelect}
+        <p className="eyebrow">{isMongo ? 'Демонстрационный режим MongoDB' : 'Электронный дневник'}</p>
+        <h1>{checking ? 'Проверка входа…' : mode === 'login' ? 'Вход в дневник' : 'Регистрация'}</h1>
         {error && <p className="message error-message" role="alert">{error}</p>}
         {token ? (
           <div className="form-actions">
@@ -81,11 +83,12 @@ export default function Auth({ api = defaultApi, backendSelect, children }) {
           <form onSubmit={submit} className="auth-form">
             <label className="field">Email<input type="email" required autoComplete="username" value={email} onChange={(event) => setEmail(event.target.value)} /></label>
             <label className="field">Пароль<input type="password" required minLength={8} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} value={password} onChange={(event) => setPassword(event.target.value)} /></label>
-            <button className="button button-primary" disabled={busy}>{busy ? 'Запрос к серверу…' : mode === 'login' ? 'Войти' : 'Зарегистрироваться'}</button>
+            <button className="button button-primary" disabled={busy}>{busy ? 'Подождите…' : mode === 'login' ? 'Войти' : 'Зарегистрироваться'}</button>
             <button type="button" className="button button-ghost" disabled={busy} onClick={() => { setMode(mode === 'login' ? 'register' : 'login'); setError(''); }}>{mode === 'login' ? 'Создать аккаунт' : 'Уже есть аккаунт'}</button>
-            <p className="form-hint">Новый аккаунт получает роль user (просмотр). Роль admin назначается локальной командой на сервере.</p>
+            {mode === 'register' && <p className="form-hint">Новый аккаунт получает доступ только для чтения.</p>}
           </form>
         )}
+        {demoAccess && <div className="auth-extra">{demoAccess}</div>}
       </section>
     </main>
   );

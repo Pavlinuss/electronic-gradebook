@@ -154,6 +154,7 @@ export default function SubjectChat({ baseUrl, token, grades }) {
           <h2 id="chat-title">Чат по предметам</h2>
         </div>
       </div>
+      <p className="chat-no-history">Чат без истории. Сообщения видны в открытой комнате и не восстанавливаются после обновления страницы.</p>
       <p className="chat-status" role="status" aria-label="Статус чата">
         {connection}{joining ? ` · Вход: ${joining}…` : room ? ` · Комната: ${room}` : ''}
       </p>

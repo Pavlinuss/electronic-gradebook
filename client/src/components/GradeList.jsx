@@ -28,20 +28,22 @@ export default function GradeList({ grades, editingId, onEdit, onDelete, canWrit
           </svg>
         </span>
         <h3>Ничего не найдено</h3>
-        <p>Измените условия фильтра или добавьте новую оценку.</p>
+        <p>{canWrite ? 'Измените условия фильтра или добавьте новую оценку.' : 'Проверьте условия фильтра или вернитесь позже.'}</p>
       </div>
     );
   }
 
   return (
     <div className="grade-table" role="table" aria-label="Список оценок">
-      <div className="grade-head" role="row">
-        <span role="columnheader">Ученик</span>
-        <span role="columnheader">Предмет</span>
-        <span role="columnheader">Дата</span>
-        <span role="columnheader">Оценка</span>
-        <span role="columnheader">Семестр</span>
-        <span role="columnheader" aria-label="Действия" />
+      <div className="grade-header-group" role="rowgroup">
+        <div className="grade-head" role="row">
+          <span role="columnheader">Ученик</span>
+          <span role="columnheader">Предмет</span>
+          <span role="columnheader">Дата</span>
+          <span role="columnheader">Оценка</span>
+          <span role="columnheader">Семестр</span>
+          <span role="columnheader" aria-label="Действия" />
+        </div>
       </div>
 
       <div className="grade-body" role="rowgroup">

@@ -68,7 +68,7 @@ export default function GradeForm({ grade, onSubmit, onCancel, disabled = false 
           <p className="eyebrow">{isEditing ? 'Редактирование' : 'Новая запись'}</p>
           <h2 id="form-title">{isEditing ? 'Изменить оценку' : 'Добавить оценку'}</h2>
         </div>
-        {isEditing && (
+        {onCancel && (
           <button type="button" className="button button-ghost" onClick={onCancel}>
             Отмена
           </button>

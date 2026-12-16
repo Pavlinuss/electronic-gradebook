@@ -7,7 +7,8 @@ export const apiTargets = [
 if (configuredUrl && !apiTargets.some(({ baseUrl }) => baseUrl === configuredUrl)) {
   apiTargets.push({ label: 'Пользовательский API', baseUrl: configuredUrl });
 }
-export const initialApiUrl = configuredUrl || apiTargets[0].baseUrl;
+export const [postgresTarget, mongoTarget] = apiTargets;
+export const initialApiUrl = configuredUrl || postgresTarget.baseUrl;
 
 export const tokenKeyFor = (baseUrl) => `gradebook.token:${baseUrl}`;
 export const TOKEN_KEY = tokenKeyFor(initialApiUrl);
@@ -18,9 +19,10 @@ export function socketTargetFor(baseUrl) {
 }
 
 export class ApiError extends Error {
-  constructor(message, status = 0) {
+  constructor(message, status = 0, code) {
     super(message);
     this.status = status;
+    this.code = code;
   }
 }
 
@@ -37,10 +39,10 @@ async function request(baseUrl, path, { token, body, ...options } = {}) {
     });
   } catch (error) {
     if (error.name === 'AbortError') throw error;
-    throw new ApiError('Сервер недоступен. Проверьте соединение и запуск API.');
+    throw new ApiError('Сервер недоступен. Проверьте соединение и попробуйте снова.');
   }
   const data = response.status === 204 ? null : await response.json().catch(() => null);
-  if (!response.ok) throw new ApiError(data?.error || `Ошибка сервера: ${response.status}`, response.status);
+  if (!response.ok) throw new ApiError(data?.error || `Ошибка сервера: ${response.status}`, response.status, data?.code);
   return data;
 }
 
@@ -54,6 +56,18 @@ export function createApi(baseUrl) {
     addGrade: (token, body) => request(baseUrl, '/grades', { token, method: 'POST', body }),
     updateGrade: (token, id, body) => request(baseUrl, `/grades/${encodeURIComponent(id)}`, { token, method: 'PUT', body }),
     deleteGrade: (token, id) => request(baseUrl, `/grades/${encodeURIComponent(id)}`, { token, method: 'DELETE' }),
+    ...(baseUrl === postgresTarget.baseUrl && {
+      fetchToday: (token, signal) => request(baseUrl, '/today', { token, signal }),
+      fetchDemoStudents: (token, signal) => request(baseUrl, '/demo/students', { token, signal, cache: 'no-store' }),
+      fetchMyResults: (token, signal) => request(baseUrl, '/my-results', { token, signal, cache: 'no-store' }),
+      postAssignmentResult: (token, id, body, signal) => request(baseUrl, `/assignments/${encodeURIComponent(id)}/results`,
+        { token, method: 'POST', body, signal }),
+      fetchCatalog: (resource, token, signal) => request(baseUrl, `/${resource}`, { token, signal }),
+      writeCatalog: (resource, method, token, id, body, signal) => request(
+        baseUrl, `/${resource}${id == null ? '' : `/${encodeURIComponent(id)}`}`,
+        { token, method, body, signal },
+      ),
+    }),
   };
 }
 

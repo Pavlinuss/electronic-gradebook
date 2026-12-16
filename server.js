@@ -17,6 +17,13 @@ const corsOptions = {
   allowedHeaders: ['Content-Type', 'Authorization'],
 };
 app.use(cors(corsOptions));
+if (process.env.GRADEBOOK_DEMO_CATALOG === 'true' && sequelize.getDialect() === 'postgres') {
+  const { subjects, assignments, today } = require('./routes/demo-catalog');
+  app.use(require('./routes/assignment-results'));
+  app.use('/subjects', subjects);
+  app.use('/assignments', assignments);
+  app.use('/today', today);
+}
 app.use(express.json({ limit: '100kb' }));
 app.use(express.urlencoded({ extended: false, limit: '100kb' }));
 

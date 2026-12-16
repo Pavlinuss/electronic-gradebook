@@ -3,7 +3,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { io } from 'socket.io-client';
 import App from '../src/App.jsx';
 import SubjectChat from '../src/components/SubjectChat.jsx';
-import { apiTargets, initialApiUrl, tokenKeyFor } from '../src/api.js';
+import { initialApiUrl, mongoTarget, socketTargetFor, tokenKeyFor } from '../src/api.js';
 
 vi.mock('socket.io-client', () => ({ io: vi.fn() }));
 
@@ -32,6 +32,7 @@ afterEach(() => {
   io.mockReset();
   vi.unstubAllGlobals();
   localStorage.clear();
+  window.history.replaceState(null, '', window.location.pathname);
 });
 
 function enterRoom(name) {
@@ -123,15 +124,44 @@ it('uses the authenticated API and token, then closes sockets on API switch and 
   render(<App />);
   expect(io).not.toHaveBeenCalled();
   cleanup();
-  const other = apiTargets.find(({ baseUrl }) => baseUrl !== initialApiUrl);
   localStorage.setItem(tokenKeyFor(initialApiUrl), 'first-jwt');
-  localStorage.setItem(tokenKeyFor(other.baseUrl), 'second-jwt');
+  localStorage.setItem(tokenKeyFor(mongoTarget.baseUrl), 'second-jwt');
   render(<App />);
 
-  await screen.findByRole('region', { name: 'Чат по предметам' });
-  expect(io).toHaveBeenCalledWith(initialApiUrl, { auth: { token: 'first-jwt' }, autoConnect: false });
-  fireEvent.change(screen.getByRole('combobox', { name: 'Сервер данных' }), { target: { value: other.baseUrl } });
-  await waitFor(() => expect(io).toHaveBeenLastCalledWith(other.baseUrl, { auth: { token: 'second-jwt' }, autoConnect: false }));
+  const chat = await screen.findByRole('button', { name: 'Чат' });
+  expect(io).not.toHaveBeenCalled();
+  fireEvent.click(chat);
+  const region = await screen.findByRole('region', { name: 'Чат по предметам' });
+  const [firstUrl, firstOptions] = socketTargetFor(initialApiUrl);
+  expect(io).toHaveBeenCalledWith(firstUrl, { ...firstOptions, auth: { token: 'first-jwt' }, autoConnect: false });
+  act(() => first.trigger('connect'));
+  enterRoom('Math');
+  act(() => {
+    first.emit.mock.lastCall[2](null, { ok: true });
+    first.trigger('chat:message', { room: 'Math', author: 'demo@example.com', text: 'Only PostgreSQL', createdAt: '2026-12-02T08:00:00Z' });
+  });
+  expect(within(region).getByText('Only PostgreSQL')).toBeTruthy();
+  fireEvent.change(within(region).getByLabelText('Сообщение'), { target: { value: 'Unsaved PostgreSQL draft' } });
+  expect(window.location.hash).toBe('#chat');
+  fireEvent.click(screen.getByRole('button', { name: 'Журнал' }));
+  expect(window.location.hash).toBe('#journal');
+  expect(screen.queryByRole('region', { name: 'Чат по предметам' })).toBeNull();
+  window.history.back();
+  const resumed = within(await screen.findByRole('region', { name: 'Чат по предметам' }));
+  expect(window.location.hash).toBe('#chat');
+  expect(io).toHaveBeenCalledTimes(1);
+  expect(first.disconnect).not.toHaveBeenCalled();
+  expect(resumed.getByText('Only PostgreSQL')).toBeTruthy();
+  expect(resumed.getByLabelText('Сообщение').value).toBe('Unsaved PostgreSQL draft');
+
+  fireEvent.click(screen.getByText('Демонстрационный режим', { selector: 'summary' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Открыть демо MongoDB' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Чат' }));
+  const [secondUrl, secondOptions] = socketTargetFor(mongoTarget.baseUrl);
+  await waitFor(() => expect(io).toHaveBeenLastCalledWith(secondUrl, { ...secondOptions, auth: { token: 'second-jwt' }, autoConnect: false }));
+  const otherRegion = await screen.findByRole('region', { name: 'Чат по предметам' });
+  expect(within(otherRegion).queryByText('Only PostgreSQL')).toBeNull();
+  expect(within(otherRegion).getByLabelText('Сообщение').value).toBe('');
   expect(first.off).toHaveBeenCalledOnce();
   expect(first.disconnect).toHaveBeenCalledOnce();
   fireEvent.click(screen.getByRole('button', { name: 'Выйти' }));
